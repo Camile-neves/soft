@@ -1,0 +1,285 @@
+-- =====================================================
+-- SISTEMA DE CAFETERIA E BIBLIOTECA
+-- =====================================================
+
+-- ===================================
+-- 1. ESTRUTURA DO BANCO DE DADOS
+-- ===================================
+
+-- ===================================
+-- CLIENTE
+-- ===================================
+
+CREATE TABLE cliente (
+
+    id_cliente SERIAL PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL,
+    email VARCHAR(100) NOT NULL,
+    telefone VARCHAR(20)
+
+);
+
+-- =====================================
+-- LIVRO
+-- =====================================
+
+CREATE TABLE livro (
+
+    id_livro SERIAL PRIMARY KEY,
+    titulo VARCHAR(100) NOT NULL,
+    preco NUMERIC(8,2) NOT NULL
+
+);
+
+-- =====================================
+-- AUTOR
+-- =====================================
+
+CREATE TABLE autor (
+
+    id_autor SERIAL PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL
+
+);
+
+-- =====================================
+-- LIVRO_AUTOR
+-- =====================================
+
+CREATE TABLE livro_autor (
+
+    id_livro INTEGER NOT NULL,
+    id_autor INTEGER NOT NULL,
+
+    PRIMARY KEY (id_livro, id_autor),
+
+    CONSTRAINT fk_la_livro
+        FOREIGN KEY (id_livro)
+        REFERENCES livro(id_livro)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_la_autor
+        FOREIGN KEY (id_autor)
+        REFERENCES autor(id_autor)
+        ON DELETE CASCADE
+
+);
+
+-- =====================================
+-- PRODUTO
+-- =====================================
+
+CREATE TABLE produto (
+
+    id_produto SERIAL PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL,
+    categoria VARCHAR(50),
+    preco NUMERIC(8,2) NOT NULL
+
+);
+
+-- =====================================
+-- PEDIDO (COMANDA)
+-- =====================================
+
+CREATE TABLE pedido (
+
+    id_pedido SERIAL PRIMARY KEY,
+    data_pedido DATE NOT NULL,
+    valor_total NUMERIC(10,2),
+
+    id_cliente INTEGER NOT NULL,
+
+    CONSTRAINT fk_pedido_cliente
+        FOREIGN KEY (id_cliente)
+        REFERENCES cliente(id_cliente)
+
+);
+
+-- =====================================
+-- ITEM_PEDIDO
+-- =====================================
+
+CREATE TABLE item_pedido (
+
+    id_item SERIAL PRIMARY KEY,
+
+    id_pedido INTEGER NOT NULL,
+    id_produto INTEGER NOT NULL,
+
+    quantidade INTEGER NOT NULL,
+    subtotal NUMERIC(10,2) NOT NULL,
+
+    CONSTRAINT fk_item_pedido
+        FOREIGN KEY (id_pedido)
+        REFERENCES pedido(id_pedido),
+
+    CONSTRAINT fk_item_produto
+        FOREIGN KEY (id_produto)
+        REFERENCES produto(id_produto)
+
+);
+
+-- =====================================
+-- EMPRESTIMO
+-- =====================================
+
+CREATE TABLE emprestimo (
+
+    id_emprestimo SERIAL PRIMARY KEY,
+
+    data_emprestimo DATE NOT NULL,
+    data_devolucao DATE,
+
+    id_cliente INTEGER NOT NULL,
+    id_livro INTEGER NOT NULL,
+
+    CONSTRAINT fk_emprestimo_cliente
+        FOREIGN KEY (id_cliente)
+        REFERENCES cliente(id_cliente),
+
+    CONSTRAINT fk_emprestimo_livro
+        FOREIGN KEY (id_livro)
+        REFERENCES livro(id_livro)
+
+);
+-- ============================================================
+-- 2. CONSULTAS DE VERIFICAÇÃO
+-- ============================================================
+-- Utilizadas para visualizar os dados armazenados.
+
+SELECT * FROM cliente;
+SELECT * FROM livro;
+SELECT * FROM autor;
+SELECT * FROM livro_autor;
+SELECT * FROM produto;
+SELECT * FROM pedido;
+SELECT * FROM item_pedido;
+SELECT * FROM emprestimo;
+
+-- ============================================================
+-- 3. DADOS DE TESTE
+-- ============================================================
+
+INSERT INTO cliente (nome, email, telefone) VALUES
+('João Silva', 'joao@email.com', '47988880002'),
+('Maria Souza', 'maria@email.com', '47977770003');
+
+DELETE FROM cliente
+WHERE email IN ('joao@email.com', 'maria@email.com');
+
+INSERT INTO livro (titulo, preco) VALUES
+('Banco de Dados Avançado', 89.90),
+('Algoritmos e Estruturas de Dados', 120.00),
+('Engenharia de Software', 75.50);
+
+DELETE FROM livro
+WHERE titulo IN (
+    'Banco de Dados Avançado',
+    'Algoritmos e Estruturas de Dados',
+    'Engenharia de Software'
+);
+
+INSERT INTO autor (nome) VALUES
+('Carlos Silva'),
+('Ana Pereira'),
+('Roberto Almeida');
+
+DELETE FROM autor
+WHERE nome IN (
+    'Carlos Silva',
+    'Ana Pereira',
+    'Roberto Almeida'
+);
+
+INSERT INTO produto (nome, categoria, preco) VALUES
+('Café Expresso', 'Bebida', 6.00),
+('Bolo de Chocolate', 'Comida', 12.00),
+('Pão de Queijo', 'Comida', 5.00);
+
+DELETE FROM produto
+WHERE nome IN (
+    'Café Expresso',
+    'Bolo de Chocolate',
+    'Pão de Queijo'
+);
+
+-- ============================================================
+-- 4. CONSULTAS DO PROJETO
+-- ============================================================
+
+-- ------------------------------------------------------------
+-- CONSULTA 1
+-- Produtos presentes nas comandas
+-- ------------------------------------------------------------
+-- Exibe cliente, comanda, produto, quantidade e subtotal.
+SELECT
+    c.nome AS cliente,
+    p.id_pedido,
+    pr.nome AS produto,
+    ip.quantidade,
+    ip.subtotal
+FROM cliente c
+JOIN pedido p
+    ON c.id_cliente = p.id_cliente
+JOIN item_pedido ip
+    ON p.id_pedido = ip.id_pedido
+JOIN produto pr
+    ON ip.id_produto = pr.id_produto;
+
+-- ------------------------------------------------------------
+-- CONSULTA 2
+-- Empréstimos realizados, retorna todos os empréstimos 
+-- cadastrados, tanto os já encerrados quanto os ainda ativos.
+-- ------------------------------------------------------------
+-- Exibe cliente, livro e datas de empréstimo.
+SELECT
+    e.id_emprestimo,
+    c.nome,
+    l.titulo,
+    e.data_emprestimo,
+    e.data_devolucao
+FROM emprestimo e
+JOIN cliente c
+    ON e.id_cliente = c.id_cliente
+JOIN livro l
+    ON e.id_livro = l.id_livro;
+
+-- ------------------------------------------------------------
+-- CONSULTA 3
+-- Verificação de empréstimo ativo
+-- ------------------------------------------------------------
+-- Verifica se um livro está atualmente emprestado.
+
+SELECT
+    l.titulo,
+    c.nome,
+    e.data_emprestimo,
+    e.data_devolucao
+FROM emprestimo e
+JOIN cliente c
+    ON e.id_cliente = c.id_cliente
+JOIN livro l
+    ON e.id_livro = l.id_livro
+WHERE e.data_devolucao >= CURRENT_DATE;
+
+-- ------------------------------------------------------------
+-- CONSULTA 4
+-- Clientes que gastaram acima da média
+-- ------------------------------------------------------------
+-- Calcula o total gasto por cliente e exibe apenas
+-- aqueles acima da média dos pedidos cadastrados.
+
+SELECT
+    c.nome,
+    SUM(p.valor_total) AS total_gasto
+FROM cliente c
+JOIN pedido p
+    ON c.id_cliente = p.id_cliente
+GROUP BY c.id_cliente, c.nome
+HAVING SUM(p.valor_total) >
+(
+    SELECT AVG(valor_total)
+    FROM pedido
+);
+

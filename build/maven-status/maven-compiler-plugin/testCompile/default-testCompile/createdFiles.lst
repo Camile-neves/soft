@@ -1,0 +1,12 @@
+model/ProdutoModelTest.class
+model/LivroModelTest.class
+suporte/FakeJdbc$Chamada.class
+model/PedidoModelTest.class
+model/ItemPedidoModelTest.class
+model/ClienteModelTest.class
+suporte/FakeJdbc$Regra.class
+model/EmprestimoModelTest.class
+model/AutorModelTest.class
+suporte/Console.class
+suporte/FakeJdbc$Resposta.class
+suporte/FakeJdbc.class
